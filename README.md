@@ -28,15 +28,18 @@
 - **Frontend**: React / TypeScript / Vite / Tailwind CSS / Lucide Icons
 - **Backend / Auth / DB**: Supabase（PostgreSQL + Row Level Security）
 - **Hosting**: Vercel
+- **Automation**: GitHub Actions（Supabase スリープ防止用定期実行）
 
 ---
 
-## 自分専用環境のセットアップ手順（約5分）
+## 自分専用環境のセットアップ手順（約5〜10分）
 
 ### Step 1. このテンプレートを自分の GitHub にコピー
 
-1. このリポジトリ右上の緑色のボタン **「Use this template」→「Create a new repository」** をクリックします（Repository name は `shukatsu-board` など任意、公開設定は **Private（非公開）** を推奨）。
-2. コピーしたリポジトリを自分の PC にクローンするか、そのまま Step 3 の Vercel デプロイへ進みます。
+1. このリポジトリ右上の緑色のボタン **「Use this template」→「Create a new repository」** をクリックします。
+   - Repository name：`shukatsu-board` など任意
+   - 公開設定：**Private（非公開）** を推奨
+2. 作成したリポジトリをそのまま使って Step 3 の Vercel デプロイへ進めます。
 
 ---
 
@@ -76,11 +79,10 @@ with check ((select auth.uid()) = user_id);
 3. **ログイン用アカウントの作成**
    - 左メニューの **Authentication → Users** を開き、**「Add user」→「Create new user」** をクリックします。
    - 自分のメールアドレスとパスワードを入力し、**「Auto Confirm User」にチェックを入れた状態**で作成します（本アプリには不正登録防止のため新規サインアップ画面を設けていません）。
-4. **APIキーの取得**
-   - 左メニューの **Project Settings → API**（または Data API / API Keys）から以下の2つを控えます。
-     - `Project URL`（`https://xxxx.supabase.co`）
-     - `anon` `public` キー（`eyJ...` または `sb_publishable_...`）
-   - ※ `service_role` キーは絶対にフロントエンドへ設定しないでください。
+4. **URL と API キーの取得**
+   - 左メニューの **Project Settings → Data API**（または API）から **`Project URL`**（`https://xxxx.supabase.co`）を控えます。
+   - 同じく **Project Settings → API Keys**（または API）から **`Publishable key`**（`sb_publishable_...` または `anon` `public` キー `eyJ...`）を控えます。
+   - ※ `secret` / `service_role` キーは絶対にフロントエンドへ設定しないでください。
 
 ---
 
@@ -88,10 +90,33 @@ with check ((select auth.uid()) = user_id);
 
 1. [Vercel](https://vercel.com/) にログインし、**「Add New...」→「Project」** から Step 1 で作成した自分のリポジトリを Import します。
 2. **Environment Variables** を開き、Step 2 で控えた2つの環境変数を登録します。
-   - `VITE_SUPABASE_URL` = あなたの Project URL
-   - `VITE_SUPABASE_ANON_KEY` = あなたの anon public キー
+   - `VITE_SUPABASE_URL` = あなたの Project URL（`https://xxxx.supabase.co`）
+   - `VITE_SUPABASE_ANON_KEY` = あなたの Publishable / anon public キー
 3. ビルド設定（Framework Preset: `Vite` / Build Command: `npm run build` / Output Directory: `dist`）のまま **Deploy** をクリックします。
-4. デプロイ完了後、発行された本番 URL（`https://xxxx.vercel.app`）をコピーし、Supabase の **Authentication → URL Configuration** の **Site URL** と **Redirect URLs** に貼り付けて保存します。
+4. デプロイ完了後、発行された本番 URL（`https://xxxx.vercel.app`）をコピーし、Supabase の **Authentication → URL Configuration** を開いて以下を設定し **Save** します。
+   - **Site URL**：`https://xxxx.vercel.app`
+   - **Redirect URLs**：`https://xxxx.vercel.app/**`
+
+---
+
+### Step 4. 【推奨】Supabase の自動スリープ防止設定（GitHub Actions）
+
+Supabase の無料プランは **7日間アクセスがないとプロジェクトが一時停止（Pause）** になります。同梱の `.github/workflows/keep-alive.yml` を使うと、3日おきに自動で軽量アクセスを送り、就活のオフ期間中もデータベースを稼働状態に保てます。
+
+1. Step 1 で作成した自分の GitHub リポジトリで、**Settings → Secrets and variables → Actions** を開きます。
+2. **New repository secret** から以下の2つを登録します（**Repository secrets** に登録してください）。
+   - `SUPABASE_URL`：`https://xxxx.supabase.co`（※末尾の `/` や `/rest/v1/` は付けない）
+   - `SUPABASE_ANON_KEY`：Step 2 で控えた Publishable / anon public キー
+3. リポジトリ上部の **Actions** タブを開きます（テンプレートから複製した直後はワークフローが無効になっている場合があるため、有効化ボタンが表示されていたらクリックします）。
+4. 左メニューの **Keep Supabase Alive** を選び、**Run workflow** から手動テストを実行して緑色のチェックマーク（✓）がつけば設定完了です。
+
+---
+
+## 運用メモ
+
+- **研究室や友人グループで1つの環境を共有したい場合**
+  - Supabase の **Authentication → Users** からメンバー分のアカウントを作成すれば、1つのアプリ URL を複数人で共有できます。データベース側の Row Level Security（RLS）により、ログインしたユーザー同士で互いのデータが閲覧されることはありません。
+  - ※ただし、Supabase プロジェクトの管理者（作成者）だけはダッシュボードから全データを閲覧できる仕様のため、完全に個人で閉じたい場合は各自でこのテンプレートから環境を構築してください。
 
 ---
 
