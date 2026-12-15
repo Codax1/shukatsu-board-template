@@ -136,3 +136,44 @@ npm run dev
 ```
 
 > **補足**：`.env.local` を設定せずに起動した場合は、Supabase 同期なしの「ブラウザローカル保存（localStorage）モード」として動作するため、UIの試用だけなら環境変数なしでもすぐ確認できます。
+
+---
+
+## AI連携（Muse / カスタムコネクター）セットアップ
+
+Muse などの AI アシスタントから、自分の就活ボードの企業情報と ToDo を参照し、企業情報の一部更新と ToDo 追加を行えます。Edge Function は `shukatsu_store` の `companies` / `todos` データだけを対象にし、企業のログイン情報・パスワード・ES本文は返しません。
+
+### 1. Supabase CLI でプロジェクトを準備
+
+Step 2 で作成した Supabase プロジェクトにリンクした状態で、リポジトリのルートから実行します。Supabase CLI が未導入の場合は `npx supabase` を使えます。`TARGET_USER_ID` は Authentication → Users で確認できる、自分のログインユーザーの UUID です。API キーには十分に長いランダムな文字列を設定し、AI コネクターだけに登録してください。
+
+```sh
+npx supabase login
+npx supabase link --project-ref <自分のプロジェクトID>
+npx supabase secrets set TARGET_USER_ID="<自分のUUID>" MUSE_API_KEY="<任意のランダム文字列>"
+npx supabase functions deploy muse-board-api --no-verify-jwt
+```
+
+`SUPABASE_URL` と `SUPABASE_SERVICE_ROLE_KEY` は Edge Function 実行環境で利用されます。Service Role キーはブラウザ、公開ソース、AI コネクターに設定しないでください。`TARGET_USER_ID` と `MUSE_API_KEY` は各自のプロジェクトで設定し、リポジトリに書き込まないでください。
+
+### 2. カスタムコネクターを設定
+
+コネクターの接続先は次のとおりです。
+
+- **Method:** `POST`
+- **Endpoint:** `https://<自分のプロジェクトID>.supabase.co/functions/v1/muse-board-api`
+- **Headers:** `Content-Type: application/json` と `x-api-key: <自分が設定した MUSE_API_KEY>`
+- **Body:** `{"action":"..."}` を含む JSON
+
+コネクターに次の4アクションを登録します。
+
+| action | 送信する JSON の例 | 動作 |
+| --- | --- | --- |
+| `list_companies` | `{"action":"list_companies"}` | `id`, `name`, `schedule`, `status`, `rank`, `events`, `preEventMemo` のみを返します。 |
+| `list_todos` | `{"action":"list_todos"}` | 未完了 ToDo を返します。完了済みも含める場合は `{"action":"list_todos","include_done":true}` を送ります。 |
+| `update_company` | `{"action":"update_company","id":"企業ID","status":"面接中","schedule":"次回面接 6/10"}` | `id` または `name` で既存企業を指定し、`status`, `schedule`, `preEventMemo`, `mypage`, `add_event` を更新できます。指定した項目だけを変更します。`preEventMemo` は `append_memo:true` とともに送ると既存メモへ追記します。`mypage` は `https://` URL のみ受け付けます。`add_event` は `{"date":"2026-06-10","name":"一次面接","type":"面接","result":""}` の形式で、同一内容のイベントを重複登録しません。 |
+| `add_todo` | `{"action":"add_todo","company":"企業名","title":"面接の質問を準備","dueDate":"2026-06-08","priority":"通常"}` | ToDo を1件追加します。同じ企業・タイトルの未完了 ToDo があれば追加をスキップします。`dueDate` は未設定なら空文字列にします。 |
+
+### 承認制の運用ルール
+
+AI アシスタントには、**参照は依頼に沿って実行し、書き込み（企業情報の更新・イベント追加・ToDo 追加）は内容を提示してユーザーの承認を得てから実行する**よう指示してください。更新後は変更した内容を報告させてください。対応アクションは上記4つだけです。企業の新規作成・削除、ToDo 削除、ES データの参照・更新はできません。
