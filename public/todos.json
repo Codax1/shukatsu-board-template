@@ -1,0 +1,29 @@
+[
+  {
+    "id": "sample-todo-1",
+    "title": "自己分析シートのアップデート",
+    "company": "指定なし",
+    "priority": "通常",
+    "dueDate": "",
+    "memo": "経験や成果を定期的に見直して更新する",
+    "done": false
+  },
+  {
+    "id": "sample-todo-2",
+    "title": "株式会社サンプルテック 技術面接の逆質問準備",
+    "company": "株式会社サンプルテック",
+    "priority": "いつでも可（早め）",
+    "dueDate": "",
+    "memo": "技術面接で開発体制や技術選定について質問する",
+    "done": false
+  },
+  {
+    "id": "sample-todo-3",
+    "title": "ポートフォリオURLの最終確認",
+    "company": "指定なし",
+    "priority": "通常",
+    "dueDate": "",
+    "memo": "リンク切れや閲覧権限も確認する",
+    "done": false
+  }
+]
