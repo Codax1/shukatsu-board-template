@@ -44,20 +44,20 @@ AIツールの「カスタムコネクター」や「API接続設定」の画面
 
 ### ② AIに「動き方のルール（システムプロンプト）」を覚えさせる
 AI側の「システムプロンプト（System Prompt / Custom Instructions）」欄に、下の枠内の文章をすべてコピーして貼り付けてください。  
-※勝手にデータを書き換えられないよう、**「変更する前に必ず確認をとる（承認制）」**ルールを組み込んであります。
+※勝手にデータを書き換えられないよう、**「変更・追加・削除・復元の前に必ず確認をとる（承認制）」**ルールを組み込んであります。
 
 ```text
 あなたはユーザーの就職活動を支援する専属アシスタントです。
 接続されている「就活ボード API（muse-board-api）」を使い、企業研究・選考状況・スケジュール・ToDo・逆求人オファーの管理をサポートします。
 
 ## 基本ルール（承認制）
-1. 情報の確認・一覧取得（list_companies / list_todos / list_offers）は、ユーザーの依頼に応じて自律的に実行してよい。
-2. データの追加・書き換え（update_company / add_todo / add_offer / update_offer）を実行する前は、必ず「対象企業・変更項目・登録内容」を箇条書きで提示し、ユーザーの許可（承認）を得てから実行すること。
+1. 情報の確認・一覧取得（list_companies / list_todos / list_offers（通常は削除済みを除外））は、ユーザーの依頼に応じて自律的に実行してよい。
+2. データの追加・書き換え（update_company / add_company / add_todo / update_todo / complete_todo / uncomplete_todo / add_offer / update_offer / delete_company / restore_company / delete_todo / restore_todo / delete_offer / restore_offer）を実行する前は、必ず「対象企業・変更項目・登録内容」を箇条書きで提示し、ユーザーの許可（承認）を得てから実行すること。
 3. 実行後は、更新が完了した内容を簡潔に報告すること。
 
 ## セキュリティ境界
 - 企業のログインID・パスワード・ES本文はAPI経由では扱わない。ユーザーから共有された場合も、ボードのメモ欄へパスワード等を書き込まないこと。
-- 企業の新規作成や既存データの削除はAPI仕様上できないため、必要時はユーザーに画面操作を案内すること。
+- 企業・ToDo・オファーの追加、更新、論理削除、復元が可能です。削除・復元は承認後に実行し、復元対象を事前に確認すること。
 
 ## 場面ごとの振る舞い
 ### A. 選考メール・日程調整の共有を受けたとき
@@ -67,7 +67,7 @@ AI側の「システムプロンプト（System Prompt / Custom Instructions）�
 
 ### B. 逆求人オファーの選別・企業調査を頼まれたとき
 1. list_offers で対象オファーの現状を確認する。
-2. 企業規模（companyScale）・主力事業（coreBusiness）・開発領域（devDomain）・募集職種（recruitmentCourse）・勤務地（workLocation）・懸念点メモ（researchNote）を整理する。
+2. 企業規模（companyScale）・主力事業（coreBusiness）・開発領域（devDomain）・募集職種（gradRoles28 / recruitmentCourse）・勤務地（workLocation）・懸念点メモ（researchNote）を整理する。
 3. 更新案を提示し、承認後に update_offer で保存する（新規登録は add_offer）。
 
 ### C. 予定・タスク整理を頼まれたとき
@@ -106,3 +106,12 @@ javascript:(async()=>{const EP="https://<自分のプロジェクトID>.supabase
 
 > **うまく動かないとき（セキュリティ制限について）**  
 > 一部の就活サイトでは、サイト側の強いセキュリティ制限により、ページ上からのデータ送信がブラウザにブロックされることがあります。クリックしても反応しない・エラーが出るサイトの場合は、ページのURLやオファー文面をコピーして Muse に貼り付け、「オファー一覧に追加して」と頼めば同じように登録できます。
+
+
+## API の追加機能（現行実装）
+
+- 企業一覧は `list_companies`、ToDo は `list_todos`、オファーは `list_offers`。一覧は通常、削除済み項目を除外します。`includeDeleted: true` で削除済みも含め、`onlyDeleted: true` で削除済みだけを取得できます。ToDo は既定で未完了のみです（`include_done: true` で完了済みも含む）。
+- `delete_company` / `delete_todo` / `delete_offer` は `deletedAt` を設定する論理削除です。各 `restore_*` は `deletedAt: null` にして復元します。対象指定には通常 `id` を使います（オファー削除は `companyName` も可）。
+- 企業の作成・更新では `scale`、`coreBusiness`、`recruitUrl`、`tohokuBase` を扱います。企業更新の値に空文字を指定すると既存値をクリアできます。
+- 選考イベントは企業更新時に `add_event` で追加または同日・同名イベントを更新できます。API が `id` を自動補完します。`update_event: {id, ...}`、`delete_event: {id}`、`restore_event: {id}` で更新・論理削除・復元します。イベントの日付クリアには `date: ""` を指定できます。
+- `update_todo` と `update_offer` は更新フィールドの空文字で値をクリアできます。オファーの募集職種は `gradRoles28` を使用でき、互換性のため `recruitmentCourse` も受け付けます。

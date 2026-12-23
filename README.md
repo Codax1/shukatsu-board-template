@@ -4,8 +4,8 @@
 
 まずは自分のパソコンだけで手軽にお試しできるほか、無料サービス（GitHub・Supabase・Vercel）を組み合わせることで、**パソコンとスマホのどちらからでも最新情報を見られる自分専用の就活サイト**を約30分で作ることができます。
 
-> **最初に入っているサンプルデータについて**  
-> 起動してすぐに使い心地を試せるよう、架空の企業データ（4社）やオファー・ES・ToDo・予定のサンプルが最初から入っています。不要なサンプルは画面上のゴミ箱ボタンなどから自由に削除・編集できます。
+> **配布時のサンプルデータについて**  
+> 初回起動時は架空の企業3社、予定3件、ToDo 3件、ES 2件、オファー2件が表示されます。画面や比較機能を試すためのサンプルです。編集・削除した内容は保存され、リロードしてもサンプルが復活しません。Supabaseを使う場合は、DBに保存済みの内容が優先されます。
 
 ---
 
@@ -74,7 +74,7 @@ npm install
 npm run dev
 ```
 
-実行後に表示される `http://localhost:5173` をブラウザ（Chrome など）で開くと、サンプルデータが入った状態でアプリが起動します。
+実行後に表示される `http://localhost:5173` をブラウザ（Chrome など）で開くと、架空のサンプルデータが入った状態でアプリが起動します。
 
 ---
 
@@ -190,7 +190,7 @@ npx supabase functions deploy muse-board-api --no-verify-jwt
 
 - **接続先URL（Endpoint）**：`https://<自分のプロジェクトID>.supabase.co/functions/v1/muse-board-api`
 - **認証ヘッダー（Headers）**：`Content-Type: application/json` と `x-api-key: <自分で決めた MUSE_API_KEY>`
-- **対応している操作（7種類）**：企業一覧の取得・更新（`list_companies` / `update_company`）、ToDoの取得・追加（`list_todos` / `add_todo`）、オファーの取得・追加・更新（`list_offers` / `add_offer` / `update_offer`）
+- **主な対応操作**：企業・ToDo・オファーの一覧、追加、更新、論理削除、復元。イベントの追加・更新・論理削除・復元にも対応します。詳細は [docs/muse-setup.md](./docs/muse-setup.md) を参照してください。
 
 具体的な設定方法は **[docs/muse-setup.md](./docs/muse-setup.md)** をご覧ください。
 
@@ -199,3 +199,6 @@ npx supabase functions deploy muse-board-api --no-verify-jwt
 ## ライセンス
 
 MIT License
+
+
+Muse API では `deletedAt` による論理削除と復元、`onlyDeleted` / `includeDeleted` による一覧絞り込み、イベントIDの自動補完、空文字による値のクリアに対応しています。企業情報は `scale`、`coreBusiness`、`recruitUrl`、`tohokuBase`、オファーの募集職種は `gradRoles28`（互換名 `recruitmentCourse`）を利用できます。
